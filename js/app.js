@@ -5,7 +5,10 @@ import * as db from './db.js';
 /* ---------------- helpers ---------------- */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const now = () => Date.now();
+/* test mode: a time offset so a week can be skipped; stored on this device only */
+let OFFSET = 0, TEST = false;
+try { OFFSET = +localStorage.getItem('climb-offset') || 0; TEST = localStorage.getItem('climb-test') === '1'; } catch {}
+const now = () => Date.now() + OFFSET;
 const PLAT = { youtube:'YouTube', instagram:'Instagram' };
 const ST = { bank:'Bank', active:'Working', ready:'Ready to film', filmed:'Filmed', editing:'Editing', published:'Published', dropped:'Dropped' };
 const PIPE = ['active','ready','filmed','editing'];
@@ -205,7 +208,7 @@ async function addEvent(type, ideaId, parent = false){
   const g = gainFor(type, R.total);
   const tmp = { id:'tmp-'+Math.random(), type, ideaId, parent, at:now() };
   S.events.push(tmp); render(); toast(`+${g} LP`);
-  try { const e = await db.insertEvent(type, ideaId, parent); Object.assign(tmp, e); }
+  try { const e = await db.insertEvent(type, ideaId, parent, tmp.at); Object.assign(tmp, e); }
   catch(err){ S.events = S.events.filter(x => x !== tmp); render(); fail(err); }
 }
 async function removeEvent(e){
@@ -333,6 +336,8 @@ function renderProfile(){
     <div><b>Seasons:</b> ${RULES.seasonWeeks} weeks each, no reset.</div>
     <div><b>In progress:</b> ${RULES.slots} per platform. Ready needs a hook and ${RULES.readyPoints} points.</div>`;
   $('p-account').textContent = S.email ? `Signed in as ${S.email}` : '';
+  $('p-test').hidden = !TEST; $('p-testbtn').textContent = TEST ? 'Turn off test mode' : 'Test mode';
+  $('p-testtime').textContent = `App time: ${new Date(now()).toLocaleString('en-GB', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}${OFFSET ? ' (shifted)' : ''}`;
   drawChart();
 }
 function drawChart(){
@@ -415,7 +420,7 @@ $('cap-plat').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 $('cap').onsubmit = async e => {
   e.preventDefault(); const t = $('cap-in').value.trim(); if (!t) return;
   $('cap-in').value = ''; closeCapture();
-  try { const i = await db.insertIdea({ title:t, platform:S.capPlat, status:'bank' }); S.ideas.set(i.id, i); await addEvent('idea', i.id); }
+  try { const i = await db.insertIdea({ title:t, platform:S.capPlat, status:'bank', createdAt:now(), updatedAt:now(), statusAt:now() }); S.ideas.set(i.id, i); await addEvent('idea', i.id); }
   catch(err){ $('cap-in').value = t; fail(err); }
 };
 document.addEventListener('keydown', e => { if (e.key==='Escape'){ closeModal(); closeCapture(); } });
@@ -445,6 +450,20 @@ $('si-new-f').onsubmit = async e => {
     toast('PASSWORD SAVED'); onSession(await db.getSession()); }
   catch(err){ $('si-msg').textContent = err.message || 'Could not save it.'; } };
 $('p-signout').onclick = async () => { await db.signOut(); };
+
+/* test tools */
+function setOffset(v){ OFFSET = v; try { localStorage.setItem('climb-offset', String(v)); } catch {} banner(); load(); }
+function banner(){ $('testbar').hidden = !OFFSET; $('testbar').textContent = `TEST TIME · ${new Date(now()).toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' })}`; }
+$('p-testbtn').onclick = () => { TEST = !TEST; try { localStorage.setItem('climb-test', TEST ? '1' : '0'); } catch {} if (!TEST && OFFSET) setOffset(0); else renderProfile(); };
+$('p-day').onclick = () => setOffset(OFFSET + DAY);
+$('p-week').onclick = () => setOffset(OFFSET + 7*DAY);
+$('p-today').onclick = () => setOffset(0);
+$('p-reset').onclick = () => confirmBox('Reset everything?', 'Deletes all your ideas, images and LP, and puts you back at Iron IV from today. This cannot be undone.', 'RESET', async () => {
+  try { toast('RESETTING…'); await db.resetAll(S.uid); OFFSET = 0; try { localStorage.setItem('climb-offset', '0'); } catch {}
+    S.loaded = false; S.step = null; S.urls = {}; banner(); await load(); show('home'); toast('FRESH START'); }
+  catch(err){ fail(err); }
+});
+banner();
 
 /* ---------------- boot ---------------- */
 async function load(){

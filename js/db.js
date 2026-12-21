@@ -13,7 +13,7 @@ const ideaFromRow = r => ({
   points: r.points || [], script: r.script, shots: r.shots || [], refs: r.refs || [], pubType: r.pub_type,
   createdAt: ms(r.created_at), updatedAt: ms(r.updated_at), statusAt: ms(r.status_at), publishedAt: ms(r.published_at)
 });
-const MAP = { title:'title', platform:'platform', status:'status', notes:'notes', hook:'hook', points:'points', script:'script',
+const MAP = { createdAt:'created_at', title:'title', platform:'platform', status:'status', notes:'notes', hook:'hook', points:'points', script:'script',
   shots:'shots', refs:'refs', pubType:'pub_type', updatedAt:'updated_at', statusAt:'status_at', publishedAt:'published_at' };
 function toRow(patch){
   const r = {};
@@ -51,8 +51,8 @@ export async function loadAll(){
 export const insertIdea = async body => ideaFromRow(ok(await sb.from('ideas').insert(toRow(body)).select().single()));
 export const updateIdea = (id, patch) => sb.from('ideas').update(toRow(patch)).eq('id', id).then(ok);
 export const deleteIdea = id => sb.from('ideas').delete().eq('id', id).then(ok);
-export const insertEvent = async (type, ideaId, parent = false) =>
-  eventFromRow(ok(await sb.from('events').insert({ type, idea_id: ideaId, parent }).select().single()));
+export const insertEvent = async (type, ideaId, parent = false, at = Date.now()) =>
+  eventFromRow(ok(await sb.from('events').insert({ type, idea_id: ideaId, parent, at: iso(at) }).select().single()));
 export const deleteEvent = id => sb.from('events').delete().eq('id', id).then(ok);
 export const setSeenWeek = t => sb.from('profiles').update({ seen_week: iso(t) }).not('user_id', 'is', null).then(ok);
 
@@ -69,3 +69,12 @@ export async function signedUrls(paths){
   return Object.fromEntries(data.filter(d => d.signedUrl).map(d => [d.path, d.signedUrl]));
 }
 export const removeRef = path => sb.storage.from('refs').remove([path]);
+
+/* wipe all of this user's data (test tools) */
+export async function resetAll(uid){
+  const files = ok(await sb.storage.from('refs').list(uid, { limit: 1000 })) || [];
+  if (files.length) ok(await sb.storage.from('refs').remove(files.map(f => `${uid}/${f.name}`)));
+  ok(await sb.from('events').delete().not('id', 'is', null));
+  ok(await sb.from('ideas').delete().not('id', 'is', null));
+  ok(await sb.from('profiles').delete().not('user_id', 'is', null));
+}
