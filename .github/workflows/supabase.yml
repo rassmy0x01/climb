@@ -30,7 +30,7 @@ jobs:
       - name: Apply database changes
         run: |
           set -o pipefail
-          supabase db push --yes --include-all --password "$SUPABASE_DB_PASSWORD" 2>&1 | tee push.log \
+          supabase db push --linked --yes --include-all --password "$SUPABASE_DB_PASSWORD" 2>&1 | tee push.log \
             || { echo "::error title=Database::$(tail -c 1500 push.log | tr '\n' ' ')"; exit 1; }
       - name: Deploy functions
         run: |
