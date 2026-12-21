@@ -143,9 +143,6 @@ textarea.in{min-height:110px;resize:vertical;line-height:1.5}
 .stat{border:var(--line);border-radius:var(--r);background:var(--paper-2);padding:12px}
 .stat b{display:block;font-family:var(--px);font-size:22px;font-weight:400;line-height:1.2}
 .stat span{font-size:13px}
-.lad{display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
-.lad.me{font-weight:700}
-.lad .mini{background:var(--paper-2)}
 .log .lg{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:var(--line);font-size:15px}
 .season{display:flex;align-items:center;gap:12px;border:var(--line);border-radius:var(--r);background:var(--paper-2);padding:12px 14px}
 .rules{font-size:14px;display:flex;flex-direction:column;gap:6px;padding:14px}

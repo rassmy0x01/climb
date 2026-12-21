@@ -318,10 +318,6 @@ function renderProfile(){
     .map(([n,l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   $('p-seasons').innerHTML = all.slice().reverse().map(s => `<div class="season">${badge(s.peakRank.t, 56, false, s.peakRank.name)}<div style="flex:1"><div style="font-weight:700">Season ${s.n}${s.current?' · now':''}</div>
     <div class="small">Peak ${esc(s.peakRank.name)} · ${s.yt} videos · ${s.reel} reels · ${s.full}/${s.weeks} full weeks</div><div class="small muted">${date(s.start)} – ${date(addDays(s.end,-1))}</div></div></div>`).join('');
-  const lad = []; for (let t=9; t>=0; t--){ const lo = t<7 ? t*400 : t===7 ? 2800 : t===8 ? 2800+RULES.gm : 2800+RULES.ch, hi = t<6 ? lo+400 : t===6 ? 2800 : t===7 ? 2800+RULES.gm : t===8 ? 2800+RULES.ch : lo+1;
-    const f = t===9 ? (R.total>=lo?100:0) : Math.max(0, Math.min(100, (R.total-lo)/(hi-lo)*100));
-    lad.push(`<div class="lad ${t===rk.t?'me':''}"><span>${TIERS[t]}</span><div class="mini"><i style="width:${f}%"></i></div></div>`); }
-  $('p-ladder').innerHTML = lad.join('');
   const lbl = { idea:'Idea captured', ready:'Idea ready to film', yt:'YouTube video published', reel:'Instagram reel published', cut:'Cut reel published', decay:'Weekly decay' };
   const log = R.log.slice().reverse().slice(0, 30);
   $('p-log').innerHTML = log.length ? log.map(e => { const it = e.ideaId && S.ideas.get(e.ideaId);
