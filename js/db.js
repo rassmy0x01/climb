@@ -1,0 +1,68 @@
+// Everything that talks to Supabase lives here.
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+
+export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+});
+
+const ms = t => t ? Date.parse(t) : null;
+const iso = n => n == null ? null : new Date(n).toISOString();
+
+const ideaFromRow = r => ({
+  id: r.id, title: r.title, platform: r.platform, status: r.status, notes: r.notes, hook: r.hook,
+  points: r.points || [], script: r.script, shots: r.shots || [], refs: r.refs || [], pubType: r.pub_type,
+  createdAt: ms(r.created_at), updatedAt: ms(r.updated_at), statusAt: ms(r.status_at), publishedAt: ms(r.published_at)
+});
+const MAP = { title:'title', platform:'platform', status:'status', notes:'notes', hook:'hook', points:'points', script:'script',
+  shots:'shots', refs:'refs', pubType:'pub_type', updatedAt:'updated_at', statusAt:'status_at', publishedAt:'published_at' };
+function toRow(patch){
+  const r = {};
+  for (const [k, v] of Object.entries(patch)) if (MAP[k]) r[MAP[k]] = /At$/.test(k) ? iso(v) : v;
+  return r;
+}
+const eventFromRow = r => ({ id: r.id, type: r.type, ideaId: r.idea_id, parent: r.parent, at: ms(r.at) });
+const ok = ({ data, error }) => { if (error) throw error; return data; };
+
+/* auth */
+export const getSession = async () => (await sb.auth.getSession()).data.session;
+export const onAuth = fn => sb.auth.onAuthStateChange((_e, s) => fn(s));
+export const sendCode = email => sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }).then(ok);
+export const verifyCode = (email, token) => sb.auth.verifyOtp({ email, token, type: 'email' }).then(ok);
+export const signOut = () => sb.auth.signOut();
+
+/* data */
+export async function loadAll(){
+  const [p, i, e] = await Promise.all([
+    sb.from('profiles').select('*').maybeSingle(),
+    sb.from('ideas').select('*'),
+    sb.from('events').select('*').order('at')
+  ]);
+  let profile = ok(p);
+  if (!profile) profile = ok(await sb.from('profiles').insert({}).select().single());
+  return {
+    profile: { startedAt: ms(profile.started_at), seenWeek: ms(profile.seen_week) },
+    ideas: ok(i).map(ideaFromRow),
+    events: ok(e).map(eventFromRow)
+  };
+}
+export const insertIdea = async body => ideaFromRow(ok(await sb.from('ideas').insert(toRow(body)).select().single()));
+export const updateIdea = (id, patch) => sb.from('ideas').update(toRow(patch)).eq('id', id).then(ok);
+export const deleteIdea = id => sb.from('ideas').delete().eq('id', id).then(ok);
+export const insertEvent = async (type, ideaId, parent = false) =>
+  eventFromRow(ok(await sb.from('events').insert({ type, idea_id: ideaId, parent }).select().single()));
+export const deleteEvent = id => sb.from('events').delete().eq('id', id).then(ok);
+export const setSeenWeek = t => sb.from('profiles').update({ seen_week: iso(t) }).not('user_id', 'is', null).then(ok);
+
+/* reference images (private bucket, folder per user) */
+export async function uploadRef(uid, file){
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const path = `${uid}/${crypto.randomUUID()}.${ext}`;
+  ok(await sb.storage.from('refs').upload(path, file, { contentType: file.type || 'image/jpeg' }));
+  return path;
+}
+export async function signedUrls(paths){
+  if (!paths.length) return {};
+  const data = ok(await sb.storage.from('refs').createSignedUrls(paths, 3600));
+  return Object.fromEntries(data.filter(d => d.signedUrl).map(d => [d.path, d.signedUrl]));
+}
+export const removeRef = path => sb.storage.from('refs').remove([path]);

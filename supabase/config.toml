@@ -1,0 +1,3 @@
+# Supabase project config. Database changes live in supabase/migrations
+# and are applied to the project when pushed to main (GitHub integration).
+project_id = "climb"

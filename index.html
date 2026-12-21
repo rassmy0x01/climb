@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Climb</title>
+<meta name="description" content="Capture video ideas, develop them, publish weekly and climb the ranked ladder.">
+<meta name="theme-color" content="#F6F4EF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Climb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Silkscreen&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- SIGN IN -->
+  <section class="view" id="v-signin">
+    <div class="signin">
+      <div id="si-badge" style="display:grid;place-items:center"></div>
+      <h1>Climb</h1>
+      <p class="hint">Sign in with your email. We send you a 6-digit code.</p>
+      <form id="si-email-f" class="field" autocomplete="on">
+        <label class="lab" for="si-email">Email</label>
+        <input class="in" id="si-email" type="email" autocomplete="email" inputmode="email" required>
+        <button class="big" type="submit"><span></span><span>SEND CODE</span><span></span></button>
+      </form>
+      <form id="si-code-f" class="field" hidden>
+        <label class="lab" for="si-code">Code from your email</label>
+        <input class="in px" id="si-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" style="font-size:24px;text-align:center;letter-spacing:.2em">
+        <button class="big" type="submit"><span></span><span>SIGN IN</span><span></span></button>
+        <button class="btn ghost" type="button" id="si-back">Use another email</button>
+      </form>
+      <p class="hint" id="si-msg"></p>
+    </div>
+  </section>
+
+  <!-- HOME -->
+  <section class="view" id="v-home">
+    <div class="top">
+      <div class="chip" id="h-season">SEASON 1</div>
+      <div class="chip" id="h-week">WEEK 1</div>
+    </div>
+    <div class="hero" id="h-hero"></div>
+    <div class="rank"><h1 id="h-rank">Iron IV</h1><div id="h-lp" style="margin-top:4px"></div></div>
+    <div><div class="bar"><i id="h-bar" style="width:0%"></i></div><div class="barlab"><span id="h-tier"></span><span id="h-next"></span></div></div>
+    <button class="big" id="h-capture"></button>
+    <div class="sec">This week <span id="h-left"></span></div>
+    <div class="quest" id="h-quest"></div>
+    <div class="warn" id="h-warn"></div>
+    <div class="sec">Needs you</div>
+    <div class="alerts" id="h-alerts"></div>
+  </section>
+
+  <!-- IDEAS -->
+  <section class="view" id="v-ideas">
+    <div class="top"><h1>Ideas</h1><div class="chip" id="i-count"></div></div>
+    <div class="pills" id="i-filter">
+      <button data-f="active" class="on">In progress</button><button data-f="bank">Bank</button><button data-f="published">Published</button><button data-f="dropped">Dropped</button>
+    </div>
+    <div class="seg" id="i-plat" hidden><button data-p="all" class="on">All</button><button data-p="youtube">YouTube</button><button data-p="instagram">Instagram</button></div>
+    <div id="i-body" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <!-- IDEA EDITOR -->
+  <section class="view" id="v-idea">
+    <div class="ed-top">
+      <button class="round" id="e-back" aria-label="Back"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3 L5 9 L11 15"/></svg></button>
+      <div class="seg" id="e-plat" style="align-self:center"><button data-p="youtube">YouTube</button><button data-p="instagram">Instagram</button></div>
+    </div>
+    <span class="tag" id="e-status" style="align-self:flex-start"></span>
+    <input class="ed-title u" id="e-title" dir="auto" aria-label="Title" placeholder="Title">
+    <div class="field"><div class="lab"><label for="e-notes">Notes</label><span class="small" style="font-weight:400">mic on your keyboard</span></div>
+      <textarea class="in u" id="e-notes" dir="auto" placeholder="Write freely"></textarea></div>
+    <div class="field"><label class="lab" for="e-hook">Hook</label>
+      <input class="in u" id="e-hook" dir="auto" placeholder="The first line that makes them stay"></div>
+    <div class="field"><div class="lab"><span>Main points</span><span class="px" id="e-pcount"></span></div>
+      <div id="e-points" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button class="btn dash" id="e-addp">+ Add point</button></div>
+    <div class="field"><div class="lab"><label for="e-script">Script <span class="small" style="font-weight:400">optional</span></label></div>
+      <textarea class="in u" id="e-script" dir="auto"></textarea></div>
+    <div class="field"><div class="lab"><span>Shot list</span><span class="px" id="e-scount"></span></div>
+      <div id="e-shots" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button class="btn dash" id="e-adds">+ Add shot</button></div>
+    <div class="field"><div class="lab"><span>References</span></div>
+      <div class="refs" id="e-refs"></div>
+      <div style="display:flex;gap:8px"><input class="in" id="e-link" type="url" inputmode="url" placeholder="Paste a link" style="flex:1"><button class="btn" id="e-addl">Add</button></div>
+      <input type="file" id="e-img" accept="image/*" multiple hidden></div>
+    <div class="field" id="e-cuts" hidden><div class="lab"><span>Cut reels from this video</span><span class="px" id="e-ccount"></span></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="e-addcut">Log a cut reel</button><button class="btn ghost" id="e-undocut">Undo last</button></div></div>
+    <div class="actions" id="e-actions"></div>
+    <button class="btn ink" id="e-copy" style="min-height:52px">Copy everything for Claude</button>
+    <textarea class="in u" id="e-out" dir="auto" readonly hidden style="min-height:180px"></textarea>
+    <p class="hint" id="e-copyhint"></p>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="view" id="v-profile">
+    <div class="top"><h1>Profile</h1><div class="chip" id="p-season"></div></div>
+    <div class="box" style="border-radius:20px;padding:14px 16px;display:flex;align-items:center;gap:14px" id="p-card"></div>
+    <div class="stats" id="p-stats"></div>
+    <div class="sec">LP over time</div>
+    <div class="box" style="padding:14px"><svg id="chart" role="img" aria-label="LP over time"></svg></div>
+    <div class="sec">Seasons</div>
+    <div id="p-seasons" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="sec">Ladder</div>
+    <div id="p-ladder" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="sec">Recent LP</div>
+    <div class="log" id="p-log"></div>
+    <div class="sec">Rules</div>
+    <div class="box rules" id="p-rules"></div>
+    <button class="btn" id="p-signout" style="margin-top:8px">Sign out</button>
+    <p class="hint muted" id="p-account"></p>
+  </section>
+</div>
+
+<nav class="nav" id="nav" hidden><div>
+  <button data-v="home" aria-label="Home"><svg viewBox="0 0 26 26"><path d="M13 3 L23 12 L20 12 L20 22 L15 22 L15 16 L11 16 L11 22 L6 22 L6 12 L3 12 Z"/></svg></button>
+  <button data-v="ideas" aria-label="Ideas"><svg viewBox="0 0 26 26"><path d="M9 18 Q5 14.5 5 10.5 A8 8 0 0 1 21 10.5 Q21 14.5 17 18 Z"/><path d="M10 21.5 H16"/><path d="M13 7 L11.5 11 H14.5 L13 15"/></svg></button>
+  <button data-v="profile" aria-label="Profile"><svg viewBox="0 0 26 26"><path d="M13 3 L21 6 L20 15 Q18 20 13 23 Q8 20 6 15 L5 6 Z"/><path class="fillme" d="M13 9 L15 13 L13 17 L11 13 Z"/></svg></button>
+</div></nav>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- CAPTURE SHEET -->
+<form class="sheet" id="cap" autocomplete="off">
+  <div class="grab"></div>
+  <div class="top"><h2 style="font-size:26px">New idea</h2><button class="round" type="button" id="cap-x" aria-label="Close"><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3 L13 13 M13 3 L3 13"/></svg></button></div>
+  <label class="small" for="cap-in">One line is enough. Use the mic on your keyboard to talk it.</label>
+  <textarea class="in u" id="cap-in" dir="auto" style="min-height:96px;font-size:18px"></textarea>
+  <div class="two" id="cap-plat"><button type="button" data-p="youtube" class="on">YouTube</button><button type="button" data-p="instagram">Instagram</button></div>
+  <button class="big" type="submit" id="cap-save"></button>
+  <p class="hint">Goes to the bank. Develop it later.</p>
+</form>
+
+<!-- MODAL -->
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+
+<!-- RANK UP / WEEK RESULT -->
+<div class="full dark" id="rankup" role="dialog" aria-modal="true"><div id="rankup-in"></div></div>
+<div class="full light" id="week" role="dialog" aria-modal="true"><div id="week-in"></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/vendor/supabase.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
