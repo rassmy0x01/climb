@@ -26,17 +26,19 @@
     <div class="signin">
       <div id="si-badge" style="display:grid;place-items:center"></div>
       <h1>Climb</h1>
-      <p class="hint">Sign in with your email. We send you a 6-digit code.</p>
-      <form id="si-email-f" class="field" autocomplete="on">
+      <div class="seg" id="si-mode" style="align-self:center"><button type="button" data-m="in" class="on">Sign in</button><button type="button" data-m="up">Create account</button></div>
+      <form id="si-f" class="field" autocomplete="on">
         <label class="lab" for="si-email">Email</label>
-        <input class="in" id="si-email" type="email" autocomplete="email" inputmode="email" required>
-        <button class="big" type="submit"><span></span><span>SEND CODE</span><span></span></button>
+        <input class="in" id="si-email" type="email" autocomplete="username" inputmode="email" required>
+        <label class="lab" for="si-pass">Password</label>
+        <input class="in" id="si-pass" type="password" autocomplete="current-password" minlength="8" required>
+        <button class="big" type="submit" id="si-go"><span></span><span>SIGN IN</span><span></span></button>
+        <button class="btn ghost" type="button" id="si-forgot">Forgot password?</button>
       </form>
-      <form id="si-code-f" class="field" hidden>
-        <label class="lab" for="si-code">Code from your email</label>
-        <input class="in px" id="si-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" style="font-size:24px;text-align:center;letter-spacing:.2em">
-        <button class="big" type="submit"><span></span><span>SIGN IN</span><span></span></button>
-        <button class="btn ghost" type="button" id="si-back">Use another email</button>
+      <form id="si-new-f" class="field" hidden>
+        <label class="lab" for="si-new">New password</label>
+        <input class="in" id="si-new" type="password" autocomplete="new-password" minlength="8" required>
+        <button class="big" type="submit"><span></span><span>SAVE PASSWORD</span><span></span></button>
       </form>
       <p class="hint" id="si-msg"></p>
     </div>

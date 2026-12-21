@@ -23,6 +23,7 @@ It is a web app you install on your phone's home screen (Safari → Share → Ad
 
 ## One-time setup
 
-1. **Supabase → Authentication → Email Templates → Magic Link**: put `{{ .Token }}` in the message, so the email carries a 6-digit code.
-2. Sign in once in the app to create your account, then **Authentication → Sign In / Providers → turn off "Allow new users to sign up"**, so nobody else can make an account.
-3. **GitHub → Settings → Pages**: deploy from branch `main`, folder `/ (root)`.
+1. **Supabase → Authentication → URL Configuration**: set **Site URL** to `https://rassmy0x01.github.io/climb/`, so confirmation and password-reset emails open the app.
+2. **GitHub → Settings → Pages**: deploy from branch `main`, folder `/ (root)`.
+3. In the app, **Create account** with your email and a password, confirm it from the email, then sign in.
+4. **Supabase → Authentication → Sign In / Providers**: turn off **Allow new users to sign up**, so nobody else can make an account.

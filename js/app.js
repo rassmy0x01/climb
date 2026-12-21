@@ -425,18 +425,29 @@ $('cap').onsubmit = async e => {
 document.addEventListener('keydown', e => { if (e.key==='Escape'){ closeModal(); closeCapture(); } });
 
 /* sign in */
-let siEmail = '';
-$('si-email-f').onsubmit = async e => {
-  e.preventDefault(); siEmail = $('si-email').value.trim(); $('si-msg').textContent = 'Sending…';
-  try { await db.sendCode(siEmail); $('si-email-f').hidden = true; $('si-code-f').hidden = false; $('si-msg').textContent = `Code sent to ${siEmail}. Check your inbox.`; $('si-code').focus(); }
-  catch(err){ $('si-msg').textContent = err.message || 'Could not send the code.'; }
+let siMode = 'in', recovering = false;
+$('si-mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; siMode = b.dataset.m;
+  document.querySelectorAll('#si-mode button').forEach(x => x.classList.toggle('on', x===b));
+  $('si-go').innerHTML = `<span></span><span>${siMode==='in'?'SIGN IN':'CREATE ACCOUNT'}</span><span></span>`;
+  $('si-pass').autocomplete = siMode==='in' ? 'current-password' : 'new-password';
+  $('si-forgot').hidden = siMode!=='in'; $('si-msg').textContent = siMode==='up' ? 'At least 8 characters.' : ''; };
+$('si-f').onsubmit = async e => {
+  e.preventDefault(); const email = $('si-email').value.trim(), pw = $('si-pass').value;
+  $('si-msg').textContent = siMode==='in' ? 'Signing in…' : 'Creating your account…';
+  try {
+    if (siMode==='in') { await db.signIn(email, pw); $('si-msg').textContent = ''; }
+    else { const d = await db.signUp(email, pw); $('si-msg').textContent = d.session ? '' : `Check ${email} and confirm your account, then come back here and sign in.`; }
+  } catch(err){ $('si-msg').textContent = err.message || 'That did not work.'; }
 };
-$('si-code-f').onsubmit = async e => {
-  e.preventDefault(); $('si-msg').textContent = 'Checking…';
-  try { await db.verifyCode(siEmail, $('si-code').value.replace(/\s/g,'')); $('si-msg').textContent = ''; }
-  catch(err){ $('si-msg').textContent = err.message || 'That code did not work.'; }
-};
-$('si-back').onclick = () => { $('si-email-f').hidden = false; $('si-code-f').hidden = true; $('si-msg').textContent = ''; };
+$('si-forgot').onclick = async () => { const email = $('si-email').value.trim();
+  if (!email){ $('si-msg').textContent = 'Type your email first.'; return; }
+  try { await db.sendReset(email); $('si-msg').textContent = `Reset link sent to ${email}. Open it, set a new password, then sign in here.`; }
+  catch(err){ $('si-msg').textContent = err.message || 'Could not send the link.'; } };
+$('si-new-f').onsubmit = async e => {
+  e.preventDefault();
+  try { await db.setPassword($('si-new').value); recovering = false; $('si-new-f').hidden = true; $('si-f').hidden = false; $('si-mode').hidden = false;
+    toast('PASSWORD SAVED'); onSession(await db.getSession()); }
+  catch(err){ $('si-msg').textContent = err.message || 'Could not save it.'; } };
 $('p-signout').onclick = async () => { await db.signOut(); };
 
 /* ---------------- boot ---------------- */
@@ -450,6 +461,7 @@ async function load(){
   } catch(err){ fail(err); }
 }
 async function onSession(s){
+  if (recovering) return;
   if (s){
     const first = S.uid !== s.user.id;
     S.uid = s.user.id; S.email = s.user.email || '';
@@ -459,7 +471,10 @@ async function onSession(s){
     $('si-badge').innerHTML = badge(3, 140, false, 'Climb'); show('signin');
   }
 }
-db.onAuth(s => onSession(s));
+db.onAuth((s, ev) => {
+  if (ev === 'PASSWORD_RECOVERY'){ recovering = true; show('signin'); $('si-f').hidden = true; $('si-mode').hidden = true; $('si-new-f').hidden = false; $('si-msg').textContent = 'Choose a new password.'; return; }
+  if (!recovering) onSession(s);
+});
 onSession(await db.getSession());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible' && S.uid && !Object.keys(timers).length) load(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);

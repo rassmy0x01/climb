@@ -2,7 +2,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
 const ms = t => t ? Date.parse(t) : null;
@@ -25,9 +25,12 @@ const ok = ({ data, error }) => { if (error) throw error; return data; };
 
 /* auth */
 export const getSession = async () => (await sb.auth.getSession()).data.session;
-export const onAuth = fn => sb.auth.onAuthStateChange((_e, s) => fn(s));
-export const sendCode = email => sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } }).then(ok);
-export const verifyCode = (email, token) => sb.auth.verifyOtp({ email, token, type: 'email' }).then(ok);
+export const onAuth = fn => sb.auth.onAuthStateChange((event, s) => fn(s, event));
+const here = () => location.origin + location.pathname;
+export const signIn = (email, password) => sb.auth.signInWithPassword({ email, password }).then(ok);
+export const signUp = (email, password) => sb.auth.signUp({ email, password, options: { emailRedirectTo: here() } }).then(ok);
+export const sendReset = email => sb.auth.resetPasswordForEmail(email, { redirectTo: here() }).then(ok);
+export const setPassword = password => sb.auth.updateUser({ password }).then(ok);
 export const signOut = () => sb.auth.signOut();
 
 /* data */

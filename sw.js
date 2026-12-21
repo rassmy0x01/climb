@@ -1,6 +1,6 @@
 // Offline shell. App files: network first (so updates arrive), cache as fallback.
 // Fonts: cache first. Supabase API calls are never cached.
-const CACHE = 'climb-v1';
+const CACHE = 'climb-v2';
 const SHELL = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/engine.js', 'js/db.js',
   'js/badges.js', 'js/config.js', 'js/vendor/supabase.js', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
