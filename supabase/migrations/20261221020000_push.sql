@@ -1,8 +1,9 @@
 -- Climb: phone notifications.
+-- Safe to run more than once.
 -- The app plans upcoming reminders into push_queue (it owns the game rules);
 -- the notify function sends what is due, every 15 minutes.
 
-create table public.push_subs (
+create table if not exists public.push_subs (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null default auth.uid() references auth.users on delete cascade,
   endpoint   text not null unique,
@@ -11,7 +12,7 @@ create table public.push_subs (
   created_at timestamptz not null default now()
 );
 
-create table public.push_queue (
+create table if not exists public.push_queue (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null default auth.uid() references auth.users on delete cascade,
   kind       text not null,
@@ -21,10 +22,10 @@ create table public.push_queue (
   sent_at    timestamptz,
   created_at timestamptz not null default now()
 );
-create index push_queue_due_idx on public.push_queue (send_at) where sent_at is null;
+create index if not exists push_queue_due_idx on public.push_queue (send_at) where sent_at is null;
 
 -- Signing keys for web push. No policies and no grants: only the notify function reads it.
-create table public.push_keys (
+create table if not exists public.push_keys (
   id   int primary key default 1 check (id = 1),
   keys jsonb not null
 );
@@ -33,8 +34,10 @@ alter table public.push_subs  enable row level security;
 alter table public.push_queue enable row level security;
 alter table public.push_keys  enable row level security;
 
-create policy "own subs"  on public.push_subs  for all to authenticated
+drop policy if exists "own subs" on public.push_subs;
+create policy "own subs" on public.push_subs  for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "own queue" on public.push_queue;
 create policy "own queue" on public.push_queue for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
