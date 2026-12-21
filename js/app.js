@@ -473,4 +473,4 @@ db.onAuth((s, ev) => {
 });
 onSession(await db.getSession());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible' && S.uid && !Object.keys(timers).length) load(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(console.error);
