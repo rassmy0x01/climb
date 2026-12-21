@@ -1,3 +1,8 @@
 # Supabase project config. Database changes live in supabase/migrations
 # and are applied to the project when pushed to main (GitHub integration).
 project_id = "climb"
+
+# The notify function is called by the scheduler and by the app.
+# It only sends reminders that are due and only reveals the public key.
+[functions.notify]
+verify_jwt = false

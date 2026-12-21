@@ -19,7 +19,8 @@ It is a web app you install on your phone's home screen (Safari → Share → Ad
 | `js/config.js` | Supabase project URL and publishable key (safe to be public) |
 | `styles.css` | The black and white design |
 | `supabase/migrations/` | Database tables and access rules. With the Supabase GitHub integration on, new files here are applied when pushed to `main`. |
-| `sw.js` | Lets the app open offline and fast |
+| `sw.js` | Lets the app open offline and fast, and shows phone notifications |
+| `supabase/functions/notify/` | Sends due reminders (called every 15 minutes). The app plans the reminders, so the rules stay in `js/engine.js` only. |
 
 ## One-time setup
 
@@ -27,3 +28,7 @@ It is a web app you install on your phone's home screen (Safari → Share → Ad
 2. **GitHub → Settings → Pages**: deploy from branch `main`, folder `/ (root)`.
 3. In the app, **Create account** with your email and a password, confirm it from the email, then sign in.
 4. **Supabase → Authentication → Sign In / Providers**: turn off **Allow new users to sign up**, so nobody else can make an account.
+
+## Notifications
+
+The app writes the next weeks of reminders to `push_queue` whenever something changes. The `notify` function sends the ones that are due to every device that turned notifications on (Profile → Notifications). Its signing keys are made on first run and kept in `push_keys`, which only the function can read.

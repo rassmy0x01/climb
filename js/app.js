@@ -207,19 +207,19 @@ function flush(id){
 async function addEvent(type, ideaId, parent = false){
   const g = gainFor(type, R.total);
   const tmp = { id:'tmp-'+Math.random(), type, ideaId, parent, at:now() };
-  S.events.push(tmp); render(); toast(`+${g} LP`);
+  S.events.push(tmp); render(); toast(`+${g} LP`); schedulePlan();
   try { const e = await db.insertEvent(type, ideaId, parent, tmp.at); Object.assign(tmp, e); }
   catch(err){ S.events = S.events.filter(x => x !== tmp); render(); fail(err); }
 }
 async function removeEvent(e){
-  S.events = S.events.filter(x => x !== e); render();
+  S.events = S.events.filter(x => x !== e); render(); schedulePlan();
   try { await db.deleteEvent(e.id); } catch(err){ S.events.push(e); render(); fail(err); }
 }
 async function setStatus(id, to){
   const i = S.ideas.get(id); if (!i) return;
   if (PIPE.includes(to) && !PIPE.includes(i.status) && inPipe(i.platform).length >= RULES.slots){ toast(`No free ${PLAT[i.platform]} slot`); return; }
   if (to==='ready' && !meetsReady(i)) return;
-  patchIdea(id, { status:to, statusAt:now() }, 0);
+  patchIdea(id, { status:to, statusAt:now() }, 0); schedulePlan();
   if (to==='ready' && !hasEvent('ready', id)) await addEvent('ready', id); else render();
   if (S.tab==='idea') renderEditorLists();
 }
@@ -335,6 +335,7 @@ function renderProfile(){
     <div><b>Ladder:</b> 100 LP a division, 4 per tier. Master at 2800, Grandmaster +${RULES.gm}, Challenger +${RULES.ch}.</div>
     <div><b>Seasons:</b> ${RULES.seasonWeeks} weeks each, no reset.</div>
     <div><b>In progress:</b> ${RULES.slots} per platform. Ready needs a hook and ${RULES.readyPoints} points.</div>`;
+  renderNotif();
   $('p-account').textContent = S.email ? `Signed in as ${S.email}` : '';
   $('p-test').hidden = !TEST; $('p-testbtn').textContent = TEST ? 'Turn off test mode' : 'Test mode';
   $('p-testtime').textContent = `App time: ${new Date(now()).toLocaleString('en-GB', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}${OFFSET ? ' (shifted)' : ''}`;
@@ -351,6 +352,71 @@ function drawChart(){
   svg.innerHTML = lines.join('') + `<path d="${d}" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(now())}" cy="${Y(R.total)}" r="5" fill="#111"/>`;
 }
 new ResizeObserver(() => S.tab==='profile' && drawChart()).observe($('chart'));
+
+/* ---------------- notifications ----------------
+   The app plans the next weeks of reminders (it knows the rules); the server sends them when due. */
+const NOTIF_ON = () => 'Notification' in window && Notification.permission === 'granted';
+const standalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function at(dayMs, weekdayFromStart, hour){ const d = new Date(addDays(dayMs, weekdayFromStart)); d.setHours(hour, 0, 0, 0); return d.getTime(); }
+function plan(){
+  const out = [], t = Date.now(), w = R.week, total = R.total;
+  const missing = (yt, reel) => [!yt && 'a YouTube video', !reel && 'a reel made for Instagram'].filter(Boolean);
+  for (let k = 0; k < 4; k++){
+    const ws = addDays(w.start, 7*k), cur = k === 0, miss = cur ? missing(w.yt, w.reel) : missing(0, 0);
+    if (!cur) out.push({ kind:'week-start', at:at(ws, 0, 10), title:'New week', body:'One YouTube video and one reel made for Instagram. Go climb.' });
+    if (!miss.length) continue;
+    const lose = Math.min(decayFor(total, miss.length), total);
+    const cost = lose ? ` or lose ${lose} LP` : '';
+    out.push({ kind:'mid-week', at:at(ws, 3, 19), title:'Halfway through the week', body:`Still to do: ${miss.join(' and ')}.` });
+    out.push({ kind:'two-days', at:at(ws, 5, 19), title:'2 days left', body:`Ship ${miss.join(' and ')}${cost}.` });
+    out.push({ kind:'last-day', at:at(ws, 6, 19), title:'Last day of the week', body:`${miss.join(' and ').replace(/^a/, 'A')} still missing${cost}.` });
+  }
+  ideas().filter(i => i.status==='ready').forEach(i => {
+    const d = new Date(i.statusAt + RULES.stalePickedDays*DAY); d.setHours(18, 0, 0, 0);
+    out.push({ kind:'ready-wait', at:d.getTime(), title:'Ready and waiting', body:`“${i.title||'Untitled'}” has been ready to film for a week.` });
+  });
+  const cold = ideas().filter(i => i.status==='bank').sort((a,b) => a.updatedAt-b.updatedAt)[0];
+  if (cold){ const d = new Date(cold.updatedAt + RULES.staleBankDays*DAY); d.setHours(13, 0, 0, 0); out.push({ kind:'cooling', at:d.getTime(), title:'An idea is cooling down', body:`“${cold.title||'Untitled'}” has waited 3 weeks in the bank.` }); }
+  return out.filter(x => x.at > t).sort((a,b) => a.at-b.at).slice(0, 40);
+}
+let planT;
+function schedulePlan(){
+  if (!S.uid || OFFSET) return; // never plan from shifted test time
+  clearTimeout(planT); planT = setTimeout(() => db.replaceQueue(plan()).catch(console.error), 1500);
+}
+function renderNotif(){
+  const el = $('p-notif'), supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  let html;
+  if (!supported || !standalone()) html = `<p class="small">${standalone() ? 'This device does not support notifications.' : 'Add Climb to your Home Screen first (Safari → Share → Add to Home Screen), then open it from there to turn notifications on.'}</p>`;
+  else if (NOTIF_ON()) html = `<p class="small">On for this device. You get a nudge midweek, 2 days before the week closes and on the last day if something is missing, plus ideas that wait too long.</p>
+    <div class="two"><button id="n-test">Send a test</button><button id="n-off">Turn off</button></div>`;
+  else if (Notification.permission === 'denied') html = '<p class="small">Notifications are blocked. Turn them on for Climb in iPhone Settings → Notifications.</p>';
+  else html = `<p class="small">Get reminded before the week closes, and when ideas wait too long.</p><button class="big" id="n-on">${star()}<span>TURN ON</span>${star()}</button>`;
+  el.innerHTML = html;
+}
+$('p-notif').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (b.id === 'n-on'){
+      if (await Notification.requestPermission() !== 'granted'){ renderNotif(); return; }
+      const key = await db.getPushKey(), raw = Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/') + '==='.slice((key.length+3)%4)), c => c.charCodeAt(0));
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+      await db.saveSub(sub); await db.replaceQueue(plan()); toast('NOTIFICATIONS ON');
+    }
+    if (b.id === 'n-test'){
+      const sub = await reg.pushManager.getSubscription(); if (sub) await db.saveSub(sub);
+      await db.replaceQueue([{ kind:'test', at:Date.now()-1000, title:'Climb', body:'Notifications work. Now go make something.' }, ...plan()]);
+      await db.sendNow(); toast('SENT');
+    }
+    if (b.id === 'n-off'){
+      const sub = await reg.pushManager.getSubscription();
+      if (sub){ await db.deleteSub(sub.endpoint); await sub.unsubscribe(); }
+      toast('NOTIFICATIONS OFF');
+    }
+  } catch(err){ console.error(err); toast(err.message?.slice(0, 60) || 'Could not do that'); }
+  renderNotif();
+};
 
 /* ---------------- copy for Claude ---------------- */
 function ideaText(i){
@@ -472,7 +538,7 @@ async function load(){
     S.profile = d.profile; S.ideas = new Map(d.ideas.map(i => [i.id, i])); S.events = d.events;
     R = replay(S.events, started(), now());
     if (!S.loaded){ S.step = rankOf(R.total).step; S.loaded = true; }
-    render(); checkWeekResult();
+    render(); checkWeekResult(); schedulePlan();
   } catch(err){ fail(err); }
 }
 async function onSession(s){

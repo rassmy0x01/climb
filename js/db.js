@@ -70,10 +70,30 @@ export async function signedUrls(paths){
 }
 export const removeRef = path => sb.storage.from('refs').remove([path]);
 
+/* notifications */
+export async function getPushKey(){
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/notify?key=1`, { headers: { apikey: SUPABASE_KEY } });
+  if (!r.ok) throw new Error('Notifications are not set up on the server yet');
+  return r.json();
+}
+export async function saveSub(sub){
+  const j = sub.toJSON();
+  ok(await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' }));
+}
+export const deleteSub = endpoint => sb.from('push_subs').delete().eq('endpoint', endpoint).then(ok);
+export async function replaceQueue(items){
+  ok(await sb.from('push_queue').delete().is('sent_at', null));
+  if (items.length) ok(await sb.from('push_queue').insert(items.map(i => ({ kind: i.kind, title: i.title, body: i.body, send_at: iso(i.at) }))));
+}
+export async function sendNow(){
+  await fetch(`${SUPABASE_URL}/functions/v1/notify`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' });
+}
+
 /* wipe all of this user's data (test tools) */
 export async function resetAll(uid){
   const files = ok(await sb.storage.from('refs').list(uid, { limit: 1000 })) || [];
   if (files.length) ok(await sb.storage.from('refs').remove(files.map(f => `${uid}/${f.name}`)));
+  ok(await sb.from('push_queue').delete().not('id', 'is', null));
   ok(await sb.from('events').delete().not('id', 'is', null));
   ok(await sb.from('ideas').delete().not('id', 'is', null));
   ok(await sb.from('profiles').delete().not('user_id', 'is', null));
