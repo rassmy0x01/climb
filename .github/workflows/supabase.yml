@@ -26,7 +26,14 @@ jobs:
           version: latest
       - name: Link project
         run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      # On failure the last lines of output are copied into an annotation, so the error shows on the run page.
       - name: Apply database changes
-        run: supabase db push --yes --include-all --password "$SUPABASE_DB_PASSWORD"
+        run: |
+          set -o pipefail
+          supabase db push --yes --include-all --password "$SUPABASE_DB_PASSWORD" 2>&1 | tee push.log \
+            || { echo "::error title=Database::$(tail -c 1500 push.log | tr '\n' ' ')"; exit 1; }
       - name: Deploy functions
-        run: supabase functions deploy --yes --project-ref "$PROJECT_REF"
+        run: |
+          set -o pipefail
+          supabase functions deploy --yes --project-ref "$PROJECT_REF" 2>&1 | tee fn.log \
+            || { echo "::error title=Functions::$(tail -c 1500 fn.log | tr '\n' ' ')"; exit 1; }
